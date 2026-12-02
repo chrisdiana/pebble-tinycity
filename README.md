@@ -4,6 +4,8 @@ A playable C port of [Chris Diana’s TinyCity](https://github.com/chrisdiana/Ti
 
 ![TinyCity title](screenshots/emery_title.png) ![TinyCity gameplay](screenshots/emery_city.png)
 
+Get TinyCity from the [Pebble App Store](https://apps.repebble.com/7a8f58080cf540eabfa59e9f).
+
 ## Play
 
 Select **New city**, then River, Island, Lake, or Random. You start in January 1900 with $10,000. Build a power plant and connect residential, commercial, and industrial zones. Adjacent buildings conduct power; power lines bridge gaps. Surround zones with roads: three perimeter road contacts enable road-dependent growth bonuses. Parks, schools, police, and fire stations help your town. The annual budget collects taxes and deducts maintenance each January.
@@ -72,4 +74,4 @@ The watch launcher icon is bundled in `resources/images/launcher_icon.png`, deri
 
 ## Publishing
 
-See [PUBLISHING.md](PUBLISHING.md) for the prepared store assets, public source repository setup, and the exact Pebble App Store submission command. Publishing is a separate live upload; this repository has not been submitted to the store.
+See [PUBLISHING.md](PUBLISHING.md) for the prepared store assets, public source repository setup, and the exact Pebble App Store submission command. Version 1.1.1 is published. Future submissions update the existing listing using the same UUID.
