@@ -8,8 +8,12 @@ logo = Image.open(root / 'resources/images/title_logo.png').convert('RGB')
 out = root / 'resources/store'
 out.mkdir(parents=True, exist_ok=True)
 for size in (80, 144):
-    art = logo.copy()
-    art.thumbnail((size * 3 // 4, size * 3 // 4), Image.Resampling.NEAREST)
+    # thumbnail() never enlarges images; explicitly scale this small pixel logo.
+    margin = max(4, size // 18)
+    extent = size - 2 * margin
+    scale = min(extent / logo.width, extent / logo.height)
+    art = logo.resize((round(logo.width * scale), round(logo.height * scale)),
+                      Image.Resampling.NEAREST)
     icon = Image.new('RGB', (size, size), 'black')
     icon.paste(art, ((size - art.width) // 2, (size - art.height) // 2))
     path = out / f'icon_{size}x{size}.png'

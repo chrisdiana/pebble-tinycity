@@ -2,6 +2,8 @@
 
 TinyCity **1.1.1** was published on December 2, 2026: [view the Pebble App Store listing](https://apps.repebble.com/7a8f58080cf540eabfa59e9f). The category is **Games** and the target is **Pebble Time 2** (`emery`). Its UUID is `fa4da88d-9adf-439f-8365-3aa4f8ad52fb`; keep that UUID for future updates so existing installs and saves continue to belong to the same app.
 
+The listing artwork was updated on December 2, 2026 with the selected mixed-zone waterfront screenshot first and enlarged 80 × 80 / 144 × 144 buildings icons. The public developer name is **Chris Diana**. This was a listing-only update; release 1.1.1 was retained.
+
 ## Source repository
 
 The public source repository is [chrisdiana/pebble-tinycity](https://github.com/chrisdiana/pebble-tinycity). Use this URL as the store listing's source link.
