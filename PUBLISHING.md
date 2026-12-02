@@ -2,7 +2,7 @@
 
 TinyCity **1.1.1** was published on December 2, 2026: [view the Pebble App Store listing](https://apps.repebble.com/7a8f58080cf540eabfa59e9f). The category is **Games** and the target is **Pebble Time 2** (`emery`). Its UUID is `fa4da88d-9adf-439f-8365-3aa4f8ad52fb`; keep that UUID for future updates so existing installs and saves continue to belong to the same app.
 
-The listing artwork was updated on December 2, 2026 with the selected mixed-zone waterfront screenshot first and enlarged 80 × 80 / 144 × 144 buildings icons. The public developer name is **Chris Diana**. This was a listing-only update; release 1.1.1 was retained.
+The listing artwork was updated on December 2, 2026 with the selected mixed-zone waterfront screenshot first and enlarged 80 × 80 / 144 × 144 buildings icons. The public developer name is **Chris Diana**. The expanded description and `screenshots/banner.png` were also published to this listing. This was a listing-only update; release 1.1.1 was retained.
 
 ## Source repository
 
@@ -23,6 +23,7 @@ The repository includes the original GPLv3 license and upstream attribution. `bu
 - Release notes: `store/release-notes.txt`.
 - Small icon: `resources/store/icon_80x80.png`.
 - Large icon: `resources/store/icon_144x144.png`.
+- Emery banner: `screenshots/banner.png` (720 × 320).
 - Screenshots: the four `emery_` files listed in the upload command below (gameplay, build, budget and help; the title screen is excluded).
 
 Screenshots have the exact 200 × 228 display size. The store permits up to five per platform. Icons use the same buildings artwork as the title and watch launcher.

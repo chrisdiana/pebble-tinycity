@@ -9,6 +9,8 @@ The four published store images, in order, are:
 3. `emery_budget.png` — tax and budget controls.
 4. `emery_help.png` — button controls and gameplay tips.
 
+`banner.png` is the published 720 × 320 Emery listing banner. It is separate from the four display-size screenshots.
+
 `emery_title.png`, `emery_loaded.png` and `emery_menu.png` are additional title/verification images, excluded from the store upload.
 
 ## Reproduce the selected first image
