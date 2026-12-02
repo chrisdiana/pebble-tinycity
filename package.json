@@ -1,0 +1,33 @@
+{
+  "name": "tiny-city",
+  "author": "Chris Diana; Pebble port contributors",
+  "version": "1.1.1",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "license": "GPL-3.0-only",
+  "dependencies": {},
+  "pebble": {
+    "displayName": "TinyCity",
+    "uuid": "fa4da88d-9adf-439f-8365-3aa4f8ad52fb",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "emery"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "resources": {
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "LAUNCHER_ICON",
+          "file": "images/launcher_icon.png",
+          "menuIcon": true
+        }
+      ]
+    }
+  }
+}

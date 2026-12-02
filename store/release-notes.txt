@@ -1,0 +1,1 @@
+Initial Pebble Time 2 store release. Includes city simulation, three terrains and random maps, all building types, power and roads, taxes and services, fires, milestones, city saves, remembered menus, and the buildings logo.

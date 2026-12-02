@@ -1,0 +1,67 @@
+# Publishing TinyCity
+
+The app is prepared for the Pebble App Store as **TinyCity**, category **Games**, for **Pebble Time 2** (`emery`). Its UUID is `fa4da88d-9adf-439f-8365-3aa4f8ad52fb`; keep that UUID for future updates so existing installs and saves continue to belong to the same app.
+
+## Source repository
+
+This directory is a Git repository. Publish it to a public source host before the store submission, then use its URL as the listing's source link. For example, if GitHub CLI is installed and signed in:
+
+```sh
+gh repo create pebble-tinycity --public --source=. --remote=origin --push
+```
+
+The repository includes the original GPLv3 license and upstream attribution. `build/` and old development screenshots are ignored; source, current screenshots and store assets are committed.
+
+## Prepared files
+
+- App: `build/pebble-tinycity.pbw` (version 1.1.1).
+- Description: `store/description.txt`.
+- Release notes: `store/release-notes.txt`.
+- Small icon: `resources/store/icon_80x80.png`.
+- Large icon: `resources/store/icon_144x144.png`.
+- Screenshots: the five `emery_` files listed in the upload command below.
+
+Screenshots have the exact 200 × 228 display size. The store permits up to five per platform. Icons use the same buildings artwork as the title and watch launcher.
+
+## Submit using the CLI
+
+Build and sign in from this directory:
+
+```sh
+pebble build
+pebble login
+```
+
+The installed CLI also works through `~/.local/bin/pebble` if it is not on PATH. Review the description, icons and screenshots, then run the command below with your real public source URL:
+
+```sh
+pebble publish --pbw build/pebble-tinycity.pbw \
+  --non-interactive \
+  --name TinyCity \
+  --description "$(cat store/description.txt)" \
+  --release-notes "$(cat store/release-notes.txt)" \
+  --category games \
+  --source https://github.com/YOUR_USERNAME/pebble-tinycity \
+  --icon-small resources/store/icon_80x80.png \
+  --icon-large resources/store/icon_144x144.png \
+  --no-gif-all-platforms \
+  --screenshots screenshots/emery_title.png screenshots/emery_city.png \
+    screenshots/emery_build.png screenshots/emery_budget.png screenshots/emery_help.png
+```
+
+This is a live upload: the current CLI creates a listed app with a published release immediately. There is no review queue. Omitting `--is-published` does not make this CLI version create a draft. No store upload has been run as part of preparing this repository.
+
+## Submit using the Dashboard
+
+Alternatively, open the [Pebble Developer Dashboard](https://developer.repebble.com/dashboard), choose **New**, and upload the prepared PBW. Use TinyCity as the name, Games as the category, the prepared description and notes, both icons, the five screenshots, and your public repository URL. Select the listing visibility and submit.
+
+Use the Dashboard to edit listing text, icons and screenshots after creation. It can also change visibility to Unlisted or Hidden.
+
+## Future releases
+
+Keep the UUID, increment `version` in `package.json`, rebuild, test, update the release notes and commit the source. The CLI matches the UUID to the existing listing and uploads a new release. Each release version must be new. Refresh listing text and icons in the Dashboard; the CLI's creation flags do not edit those fields on an existing listing.
+
+## Official references
+
+- [Preparing a Submission](https://developer.repebble.com/guides/appstore-publishing/preparing-a-submission/)
+- [Publishing an App](https://developer.repebble.com/guides/appstore-publishing/publishing-an-app/)

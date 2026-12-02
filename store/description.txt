@@ -1,0 +1,9 @@
+A city on your watch. Build and manage a tiny metropolis on Pebble Time 2.
+
+Choose River, Island, Lake or a random map. Zone homes, shops and industry, connect roads and power, manage taxes, and support your growing city with parks, schools, police and fire stations. Watch out for fires, earn milestone bonuses, and unlock new buildings as the years pass.
+
+Up/Down moves the cursor. Hold Select to switch between horizontal and vertical movement. Press Select to build, or Back for tools, budget, zoom and saves. Menus remember your last page and selection.
+
+Runs entirely on the watch. No phone connection is needed to play. Save and load one city; no time passes while the app is closed.
+
+A Pebble port of TinyCity by Chris Diana, inspired by MicroCity by jhhoward. Source available under GPL version 3.
