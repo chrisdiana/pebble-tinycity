@@ -4,10 +4,12 @@ The app is prepared for the Pebble App Store as **TinyCity**, category **Games**
 
 ## Source repository
 
-This directory is a Git repository. Publish it to a public source host before the store submission, then use its URL as the listing's source link. For example, if GitHub CLI is installed and signed in:
+The public source repository is [chrisdiana/pebble-tinycity](https://github.com/chrisdiana/pebble-tinycity). Use this URL as the store listing's source link.
+
+Push later source updates with:
 
 ```sh
-gh repo create pebble-tinycity --public --source=. --remote=origin --push
+git push origin main
 ```
 
 The repository includes the original GPLv3 license and upstream attribution. `build/` and old development screenshots are ignored; source, current screenshots and store assets are committed.
@@ -32,7 +34,7 @@ pebble build
 pebble login
 ```
 
-The installed CLI also works through `~/.local/bin/pebble` if it is not on PATH. Review the description, icons and screenshots, then run the command below with your real public source URL:
+The installed CLI also works through `~/.local/bin/pebble` if it is not on PATH. Review the description, icons and screenshots, then run the command below:
 
 ```sh
 pebble publish --pbw build/pebble-tinycity.pbw \
@@ -41,7 +43,7 @@ pebble publish --pbw build/pebble-tinycity.pbw \
   --description "$(cat store/description.txt)" \
   --release-notes "$(cat store/release-notes.txt)" \
   --category games \
-  --source https://github.com/YOUR_USERNAME/pebble-tinycity \
+  --source https://github.com/chrisdiana/pebble-tinycity \
   --icon-small resources/store/icon_80x80.png \
   --icon-large resources/store/icon_144x144.png \
   --no-gif-all-platforms \
