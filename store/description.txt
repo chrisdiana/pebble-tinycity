@@ -1,8 +1,21 @@
-A city on your watch. Build and manage a tiny metropolis on Pebble Time 2.
+A city on your watch.
 
-Choose River, Island, Lake or a random map. Zone homes, shops and industry, connect roads and power, manage taxes, and support your growing city with parks, schools, police and fire stations. Watch out for fires, earn milestone bonuses, and unlock new buildings as the years pass.
+Build and manage a growing metropolis in this tiny city sim for Pebble Time 2. Balance zones and resources, hit milestones to gain bonuses, and navigate randomly generated disasters as your city grows.
 
-Up/Down moves the cursor. Hold Select to switch between horizontal and vertical movement. Press Select to build, or Back for tools, budget, zoom and saves. Menus remember your last page and selection.
+Features
+
+- Three terrains to choose from, or a randomly generated map
+- Residential, commercial, and industrial zoning
+- Budget management and adjustable taxes
+- Population growth and density, power grids, crime, and pollution
+- Random fires that can spread through your city
+- Milestones, bonus rewards, and unlockable buildings
+- Save/load functionality
+- Police and fire stations, power plants, stadiums, parks, schools, and more
+
+Controls
+
+Up/Down moves the cursor. Hold Select to switch between horizontal and vertical movement. Press Select to build, or Back for tools, budget, zoom, and saves. Menus remember your last page and selection.
 
 Runs entirely on the watch. No phone connection is needed to play. Save and load one city; no time passes while the app is closed.
 
