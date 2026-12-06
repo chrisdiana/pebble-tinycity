@@ -1,8 +1,19 @@
 # Publishing TinyCity
 
-TinyCity **1.1.1** was published on December 2, 2026: [view the Pebble App Store listing](https://apps.repebble.com/7a8f58080cf540eabfa59e9f). The category is **Games** and the target is **Pebble Time 2** (`emery`). Its UUID is `fa4da88d-9adf-439f-8365-3aa4f8ad52fb`; keep that UUID for future updates so existing installs and saves continue to belong to the same app.
+TinyCity **1.2.0** was published on December 5, 2026: [view the Pebble App Store listing](https://apps.repebble.com/7a8f58080cf540eabfa59e9f). The category is **Games** and the target is **Pebble Time 2** (`emery`). Its UUID is `fa4da88d-9adf-439f-8365-3aa4f8ad52fb`; keep that UUID for future updates so existing installs and saves continue to belong to the same app.
 
 The listing artwork was updated on December 2, 2026 with the selected mixed-zone waterfront screenshot first and enlarged 80 × 80 / 144 × 144 buildings icons. The public developer name is **Chris Diana**. The expanded description and `screenshots/banner.png` were also published to this listing. This was a listing-only update; release 1.1.1 was retained.
+
+## Version 1.2.0
+
+Adds touch controls (on by default), a persistent touch toggle, and optional
+background city simulation (off by default) at one game month per real minute.
+Paused cities stay paused. Existing city saves migrate to checksummed save banks,
+and reopening restores background progress safely. Pebble permits one background
+app at a time. The store description was updated to explain both settings and background behavior.
+The release was built and tested in Emery QEMU, and installed
+successfully on a physical Pebble Time 2 for testing. Simulation, touch, power
+connectivity, and save migration/failure tests passed with sanitizers enabled.
 
 ## Source repository
 
@@ -18,7 +29,7 @@ The repository includes the original GPLv3 license and upstream attribution. `bu
 
 ## Prepared files
 
-- App: `build/pebble-tinycity.pbw` (local version 1.2.0 with touch controls and optional background simulation; published release is still 1.1.1).
+- App: `build/pebble-tinycity.pbw` (published version 1.2.0 with touch controls and optional background simulation).
 - Description: `store/description.txt`.
 - Release notes: `store/release-notes.txt`.
 - Small icon: `resources/store/icon_80x80.png`.
@@ -54,7 +65,7 @@ pebble publish --pbw build/pebble-tinycity.pbw \
     screenshots/emery_build.png screenshots/emery_budget.png screenshots/emery_help.png
 ```
 
-This is a live upload: the current CLI creates a listed app with a published release immediately. There is no review queue. Omitting `--is-published` does not make this CLI version create a draft. Version 1.1.1 has already been published; use a new version for the next release.
+This is a live upload: the current CLI creates a listed app with a published release immediately. There is no review queue. Omitting `--is-published` does not make this CLI version create a draft. Version 1.2.0 has already been published; use a new version for the next release.
 
 ## Submit using the Dashboard
 

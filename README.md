@@ -38,7 +38,7 @@ pebble screenshot --no-open --emulator emery screenshots/emery_city.png
 
 If `pebble` is not on PATH, use `~/.local/bin/pebble`.
 
-- Installable package: `build/pebble-tinycity.pbw` (local version 1.2.0 with touch controls and optional background simulation; store release remains 1.1.1)
+- Installable package: `build/pebble-tinycity.pbw` (published version 1.2.0 with touch controls and optional background simulation)
 - Game UI: `src/c/main.c`
 - Platform-independent simulation: `src/c/sim.c` and `sim.h`
 - Converted original art and terrain: `src/c/assets.c` and `assets.h`
@@ -89,7 +89,7 @@ The watch launcher icon is bundled in `resources/images/launcher_icon.png`, deri
 
 ## Publishing
 
-See [PUBLISHING.md](PUBLISHING.md) for the prepared store assets, public source repository setup, and the exact Pebble App Store submission command. Version 1.1.1 is published. Future submissions update the existing listing using the same UUID.
+See [PUBLISHING.md](PUBLISHING.md) for the prepared store assets, public source repository setup, and the exact Pebble App Store submission command. Version 1.2.0 is published. Future submissions update the existing listing using the same UUID.
 
 ## Background and save checks
 
