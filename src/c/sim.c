@@ -101,27 +101,36 @@ void tc_refresh(TCState *s) {
   // Pebble app stacks are small; shared work buffers live in BSS instead.
   // The simulation runs only on the app event thread, so this is not reentrant.
   static uint8_t power[288];
-  static uint16_t queue[2304];
+  static uint8_t pending[288];
   memset(power, 0, sizeof(power));
-  int head = 0, tail = 0;
+  memset(pending, 0, sizeof(pending));
   for (int i = 0; i < 128; i++) {
     TCBuilding *b = &s->buildings[i];
     if (b->type == TC_POWERPLANT) {
       int n = b->y * 48 + b->x;
       if (!bit(power, n)) {
         setbit(power, n, 1);
-        queue[tail++] = n;
+        setbit(pending, n, 1);
       }
     }
   }
-  while (head < tail) {
-    int n = queue[head++], x = n % 48, y = n / 48;
+  while (true) {
+    int byte = 0;
+    while (byte < 288 && !pending[byte])
+      byte++;
+    if (byte == 288)
+      break;
+    int n = byte * 8;
+    while (!bit(pending, n))
+      n++;
+    setbit(pending, n, 0);
+    int x = n % 48, y = n / 48;
     int dx[] = {0, 1, 0, -1}, dy[] = {-1, 0, 1, 0};
     for (int i = 0; i < 4; i++) {
       int nx = x + dx[i], ny = y + dy[i], nn = ny * 48 + nx;
       if (inside(nx, ny) && (tc_connection(s, nx, ny) & 2) && !bit(power, nn)) {
         setbit(power, nn, 1);
-        queue[tail++] = nn;
+        setbit(pending, nn, 1);
       }
     }
   }

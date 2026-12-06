@@ -36,8 +36,9 @@ def build(ctx):
             worker_elf = '{}/pebble-worker.elf'.format(ctx.env.BUILD_DIR)
             binaries.append({'platform': platform, 'app_elf': app_elf,
                              'worker_elf': worker_elf})
-            ctx.pbl_build(source=ctx.path.ant_glob('worker_src/c/**/*.c'),
-                          target=worker_elf, bin_type='worker')
+            ctx.pbl_build(source=ctx.path.ant_glob('worker_src/c/**/*.c') +
+                          ctx.path.ant_glob(['src/c/sim.c', 'src/c/city_store.c']),
+                          defines=['TC_WORKER'], target=worker_elf, bin_type='worker')
         else:
             binaries.append({'platform': platform, 'app_elf': app_elf})
     ctx.env = cached_env

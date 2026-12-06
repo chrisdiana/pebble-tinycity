@@ -2,7 +2,9 @@
  * GPL-3.0-only. See LICENSE and UPSTREAM.md. */
 #include "assets.h"
 #include "sim.h"
+#include "city_store.h"
 #include "title_logo.h"
+#include "touch_input.h"
 #include <pebble.h>
 
 static Window *s_window, *s_menu_window;
@@ -13,7 +15,35 @@ static TCState s_city;
 static bool s_started, s_paused, s_vertical;
 static int s_x = 7, s_y = 7, s_scale = 2, s_tool = 20, s_page;
 static int s_last_menu = 2;
-static uint16_t s_menu_rows[8];
+static uint16_t s_menu_rows[9];
+static bool s_touch_enabled = true;
+static bool s_background, s_handoff, s_worker_ack;
+static AppTimer *s_handoff_timer;
+static int s_handoff_polls;
+static bool background_launch(void) {
+  AppWorkerResult result = app_worker_launch();
+  if (result != APP_WORKER_RESULT_SUCCESS &&
+      result != APP_WORKER_RESULT_ALREADY_RUNNING &&
+      result != APP_WORKER_RESULT_ASKING_CONFIRMATION)
+    APP_LOG(APP_LOG_LEVEL_ERROR, "Background launch failed: %d", result);
+  return result == APP_WORKER_RESULT_SUCCESS ||
+         result == APP_WORKER_RESULT_ALREADY_RUNNING ||
+         result == APP_WORKER_RESULT_ASKING_CONFIRMATION;
+}
+
+#if defined(PBL_TOUCH)
+static bool s_touch_subscribed, s_main_visible;
+static TCTouchGesture s_touch;
+#endif
+#define PERSIST_TOUCH_ENABLED 10
+static void apply_touch_settings(void);
+static bool touch_available(void) {
+#if defined(PBL_TOUCH)
+  return s_touch_enabled && touch_service_is_enabled();
+#else
+  return false;
+#endif
+}
 static char s_notice[64];
 static uint8_t s_notice_ticks;
 static GRect s_clip;
@@ -77,52 +107,20 @@ static void sprite(GContext *ctx, const TcSprite *sp, int x, int y, int scale,
       if (!tc_sprite_pixel(sp, px, py))
         sprite_rect(ctx, ink, x + px * scale, y + py * scale, scale, scale);
 }
-// Versioned, checksummed chunks; a new city only replaces a save on explicit
-// save/exit.
-static uint32_t checksum(const uint8_t *p, size_t n) {
-  uint32_t h = 2166136261u;
-  for (size_t i = 0; i < n; i++)
-    h = (h ^ p[i]) * 16777619u;
-  return h;
-}
 static bool save_city(void) {
-  if (!s_started)
-    return false;
-  persist_delete(1);
-  const uint8_t *p = (const uint8_t *)&s_city;
-  for (size_t off = 0; off < sizeof(s_city); off += 256) {
-    size_t n = sizeof(s_city) - off;
-    if (n > 256)
-      n = 256;
-    if (persist_write_data(100 + off / 256, p + off, n) != (int)n)
-      return false;
-  }
-  persist_write_int(2, sizeof(s_city));
-  persist_write_int(3, checksum(p, sizeof(s_city)));
-  persist_write_int(4, s_x | (s_y << 8) | (s_scale << 16));
-  return persist_write_int(1, 1) > 0;
+  return s_started && !s_handoff &&
+         tc_store_save(&s_city, s_x | (s_y << 8) | (s_scale << 16), s_paused);
 }
 static bool load_city(void) {
-  if (persist_read_int(1) != 1 || persist_read_int(2) != (int)sizeof(s_city))
-    return false;
-  uint8_t *p = (uint8_t *)&s_city;
-  for (size_t off = 0; off < sizeof(s_city); off += 256) {
-    size_t n = sizeof(s_city) - off;
-    if (n > 256)
-      n = 256;
-    if (persist_read_data(100 + off / 256, p + off, n) != (int)n)
-      return false;
-  }
-  if (checksum(p, sizeof(s_city)) != (uint32_t)persist_read_int(3))
-    return false;
-  if (!tc_valid(&s_city))
+  int pos;
+  if (s_handoff || !tc_store_load(&s_city, &pos, &s_paused))
     return false;
   tc_refresh(&s_city);
-  int pos = persist_read_int(4);
   s_x = clamp(pos & 255, 0, 47);
   s_y = clamp((pos >> 8) & 255, 0, 47);
   s_scale = ((pos >> 16) & 255) == 1 ? 1 : 2;
   s_started = true;
+  APP_LOG(APP_LOG_LEVEL_INFO, "Loaded city: %d/%d", s_city.month + 1, s_city.year);
   return true;
 }
 static GColor building_paper(int type) {
@@ -225,7 +223,9 @@ static void draw_game(Layer *layer, GContext *ctx) {
          GColorWhite, GTextAlignmentCenter);
     text(ctx, "A city on your watch", 4, 128, w - 8, 24, FONT_KEY_GOTHIC_18,
          GColorWhite, GTextAlignmentCenter);
-    text(ctx, "SELECT to start", 4, 160, w - 8, 30, FONT_KEY_GOTHIC_24_BOLD,
+    text(ctx, s_handoff ? "Restoring city..." : touch_available() ? "Tap / SELECT to start" : "SELECT to start",
+         4, 160, w - 8, 30,
+         touch_available() ? FONT_KEY_GOTHIC_18_BOLD : FONT_KEY_GOTHIC_24_BOLD,
          GColorMintGreen, GTextAlignmentCenter);
     text(ctx, "Pebble Port", 4, h - 32, w - 8, 24, FONT_KEY_GOTHIC_14,
          GColorLightGray, GTextAlignmentCenter);
@@ -237,10 +237,10 @@ static void draw_game(Layer *layer, GContext *ctx) {
   snprintf(buf, sizeof(buf), "%s %d", MONTHS[s_city.month % 12], s_city.year);
   text(ctx, buf, w - 92, 0, 87, 24, FONT_KEY_GOTHIC_18, GColorWhite,
        GTextAlignmentRight);
-  int tile = 8 * s_scale, cols = w / tile, rows = (h - 68) / tile,
-      ox = (w - cols * tile) / 2, oy = 28;
-  int sx = clamp(s_x - cols / 2, 0, 48 - cols),
-      sy = clamp(s_y - rows / 2, 0, 48 - rows);
+  TCViewport view = tc_viewport(w, h, s_scale, s_x, s_y);
+  int tile = view.tile, cols = view.cols, rows = view.rows, ox = view.left,
+      oy = view.top;
+  int sx = view.map_x, sy = view.map_y;
   // Clip sprites to the viewport so edge buildings do not cover the HUD.
   s_clip = GRect(ox, oy, cols * tile, rows * tile);
   for (int y = 0; y < rows; y++)
@@ -300,9 +300,10 @@ static void draw_game(Layer *layer, GContext *ctx) {
   text(ctx, buf, 4, foot, w - 8, 23, FONT_KEY_GOTHIC_18_BOLD, GColorWhite,
        GTextAlignmentLeft);
   snprintf(buf, sizeof(buf), "%s",
-           s_notice_ticks ? s_notice
-           : s_paused     ? "Paused | BACK: menu"
-                          : "Hold SELECT: turn | BACK: menu");
+           s_notice_ticks      ? s_notice
+           : s_paused          ? "Paused | BACK: menu"
+           : touch_available() ? "Tap: select/build | Drag: pan"
+                               : "Hold SELECT: turn | BACK: menu");
   text(ctx, buf, 4, foot + 23, w - 8, 20, FONT_KEY_GOTHIC_14, GColorLightGray,
        GTextAlignmentLeft);
 }
@@ -329,11 +330,11 @@ static void set_menu_page(int page) {
 static uint16_t menu_rows(MenuLayer *l, uint16_t section, void *context) {
   switch (s_page) {
   case 0:
-    return 4;
+    return 5;
   case 1:
     return 4;
   case 2:
-    return 10;
+    return 11;
   case 3:
     return 13 + (s_city.year >= 1970) + (s_city.year >= 2000);
   case 4:
@@ -342,6 +343,8 @@ static uint16_t menu_rows(MenuLayer *l, uint16_t section, void *context) {
   case 7:
     return 1;
   case 6:
+    return 2;
+  case 8:
     return 2;
   }
   return 0;
@@ -355,11 +358,12 @@ static void menu_draw(GContext *ctx, const Layer *cell, MenuIndex *index,
     return;
   }
   if (s_page == 0) {
-    const char *names[] = {"New city", "Load city", "How to play", "About"};
+    const char *names[] = {"New city", "Load city", "How to play", "About",
+                           "Settings"};
     snprintf(title, sizeof(title), "%s", names[r]);
     if (r == 1)
       snprintf(sub, sizeof(sub), "%s",
-               persist_exists(1) ? "Continue saved city" : "No saved city");
+               (persist_exists(1) || persist_exists(20)) ? "Continue saved city" : "No saved city");
   }
   if (s_page == 1) {
     const char *names[] = {"River", "Island", "Lake", "Random"};
@@ -367,10 +371,10 @@ static void menu_draw(GContext *ctx, const Layer *cell, MenuIndex *index,
     snprintf(sub, sizeof(sub), "48 x 48 terrain");
   }
   if (s_page == 2) {
-    const char *names[] = {"Back to city", "Build / tools", "Budget / tax",
-                           "Pause",        "Next month",    "Zoom",
-                           "Save city",    "New city",      "How to play",
-                           "Save and quit"};
+    const char *names[] = {"Back to city",  "Build / tools", "Budget / tax",
+                           "Pause",         "Next month",    "Zoom",
+                           "Save city",     "New city",      "How to play",
+                           "Save and quit", "Settings"};
     snprintf(title, sizeof(title), "%s", names[r]);
     if (r == 3)
       snprintf(title, sizeof(title), "%s", s_paused ? "Resume" : "Pause");
@@ -386,6 +390,15 @@ static void menu_draw(GContext *ctx, const Layer *cell, MenuIndex *index,
                              : t == 21 ? 5
                                        : 1;
     snprintf(sub, sizeof(sub), "$%d", cost);
+  }
+  if (s_page == 8) {
+    if (r == 0) {
+      snprintf(title, sizeof(title), "Touch: %s", s_touch_enabled ? "On" : "Off");
+      snprintf(sub, sizeof(sub), "SELECT: toggle");
+    } else {
+      snprintf(title, sizeof(title), "Background city: %s", s_background ? "On" : "Off");
+      snprintf(sub, sizeof(sub), "1 month/min; uses battery");
+    }
   }
   if (s_page == 4) {
     int income, expenses;
@@ -445,7 +458,7 @@ static void menu_select(MenuLayer *l, MenuIndex *idx, void *context) {
       } else
         notice("No valid save");
     } else {
-      set_menu_page(r == 3 ? 7 : 5);
+      set_menu_page(r == 4 ? 8 : r == 3 ? 7 : 5);
     }
     return;
   }
@@ -492,6 +505,9 @@ static void menu_select(MenuLayer *l, MenuIndex *idx, void *context) {
     case 8:
       set_menu_page(5);
       break;
+    case 10:
+      set_menu_page(8);
+      break;
     case 9:
       if (save_city())
         window_stack_pop_all(true);
@@ -499,6 +515,27 @@ static void menu_select(MenuLayer *l, MenuIndex *idx, void *context) {
         notice("Save failed");
       break;
     }
+    return;
+  }
+  if (s_page == 8) {
+    if (r == 0) {
+      s_touch_enabled = !s_touch_enabled;
+      persist_write_bool(PERSIST_TOUCH_ENABLED, s_touch_enabled);
+      apply_touch_settings();
+    } else {
+      bool enabled = !s_background;
+      if (persist_write_bool(TC_PREF_BACKGROUND, enabled) > 0) {
+        s_background = enabled;
+        if (enabled) {
+          if (!background_launch()) {
+            s_background = false;
+            persist_write_bool(TC_PREF_BACKGROUND, false);
+            notice("Background unavailable");
+          }
+        } else app_worker_kill(); // Worker is idle while foreground owns the city.
+      }
+    }
+    update_menu();
     return;
   }
   if (s_page == 3) {
@@ -544,10 +581,10 @@ static void help_draw(Layer *l, GContext *ctx) {
     return;
   }
   text(ctx,
-       "UP / DOWN: move\nHold SELECT: switch X/Y\nSELECT: place tool\nBACK: "
-       "tools / budget\n\nBuild power, roads, R/C/I.\nZones need power & "
-       "roads.\nTaxes arrive each January.\nMenus pause the simulation.",
-       8, 34, b.size.w - 16, 172, FONT_KEY_GOTHIC_18, GColorWhite,
+       "UP/DOWN: move\nHold SELECT: switch X/Y\nSELECT: build | BACK: "
+       "menu\n\nTOUCH (Settings: on/off)\nTap tile: select\nTap selected tile: "
+       "build\nDrag: pan\nTap footer: tools/menu",
+       8, 34, b.size.w - 16, 188, FONT_KEY_GOTHIC_18, GColorWhite,
        GTextAlignmentLeft);
 }
 static void menu_move(ClickRecognizerRef r, void *context) {
@@ -603,6 +640,7 @@ static void open_menu(int page) {
   update_menu();
 }
 static void move_click(ClickRecognizerRef r, void *context) {
+  if (s_handoff) return;
   if (!s_started)
     return;
   int d = click_recognizer_get_button_id(r) == BUTTON_ID_UP ? -1 : 1;
@@ -613,6 +651,7 @@ static void move_click(ClickRecognizerRef r, void *context) {
   dirty();
 }
 static void select_click(ClickRecognizerRef r, void *context) {
+  if (s_handoff) return;
   if (!s_started) {
     open_menu(0);
     return;
@@ -628,10 +667,12 @@ static void select_click(ClickRecognizerRef r, void *context) {
   dirty();
 }
 static void turn_click(ClickRecognizerRef r, void *context) {
+  if (s_handoff) return;
   s_vertical = !s_vertical;
   notice(s_vertical ? "Move vertically (Y)" : "Move horizontally (X)");
 }
 static void back_click(ClickRecognizerRef r, void *context) {
+  if (s_handoff) return;
   if (s_started)
     open_menu(s_last_menu);
   else
@@ -643,6 +684,69 @@ static void click_config(void *context) {
   window_single_click_subscribe(BUTTON_ID_SELECT, select_click);
   window_long_click_subscribe(BUTTON_ID_SELECT, 500, turn_click, NULL);
   window_single_click_subscribe(BUTTON_ID_BACK, back_click);
+}
+#if defined(PBL_TOUCH)
+static void touch_action(TCTouchAction action) {
+  switch (action.type) {
+  case TC_TOUCH_SELECT:
+  case TC_TOUCH_PAN:
+    if (s_x != action.x || s_y != action.y) {
+      s_x = action.x;
+      s_y = action.y;
+      dirty();
+    }
+    break;
+  case TC_TOUCH_BUILD:
+  case TC_TOUCH_START:
+    select_click(NULL, NULL);
+    break;
+  case TC_TOUCH_MENU:
+    open_menu(s_last_menu);
+    break;
+  default:
+    break;
+  }
+}
+static void touch_handler(const TouchEvent *event, void *context) {
+  if (s_handoff || !s_touch_enabled || event->non_navigational ||
+      window_stack_get_top_window() != s_window) {
+    tc_touch_cancel(&s_touch);
+    return;
+  }
+  GRect b = layer_get_bounds(window_get_root_layer(s_window));
+  switch (event->type) {
+  case TouchEvent_Touchdown:
+    tc_touch_begin(&s_touch, tc_viewport(b.size.w, b.size.h, s_scale, s_x, s_y),
+                   s_started, s_x, s_y, event->x, event->y);
+    break;
+  case TouchEvent_PositionUpdate:
+    touch_action(tc_touch_move(&s_touch, event->x, event->y));
+    break;
+  case TouchEvent_Liftoff:
+    touch_action(tc_touch_end(&s_touch, event->x, event->y));
+    break;
+  }
+}
+#endif
+static void apply_touch_settings(void) {
+#if defined(PBL_TOUCH)
+  app_touch_navigation_enable(s_touch_enabled);
+  tc_touch_cancel(&s_touch);
+  bool receive = touch_available() && s_main_visible;
+  if (receive && !s_touch_subscribed) {
+    touch_service_subscribe(touch_handler, NULL);
+    s_touch_subscribed = true;
+  } else if (!receive && s_touch_subscribed) {
+    touch_service_unsubscribe();
+    s_touch_subscribed = false;
+  }
+#endif
+}
+static void appear(Window *w) {
+#if defined(PBL_TOUCH)
+  s_main_visible = true;
+#endif
+  apply_touch_settings();
 }
 static void tick(void *context) {
   s_timer = NULL;
@@ -659,6 +763,14 @@ static void tick(void *context) {
   s_timer = app_timer_register(6000, tick, NULL);
 }
 static void disappear(Window *w) {
+#if defined(PBL_TOUCH)
+  s_main_visible = false;
+  if (s_touch_subscribed) {
+    touch_service_unsubscribe();
+    s_touch_subscribed = false;
+  }
+  tc_touch_cancel(&s_touch);
+#endif
   if (s_started && window_stack_get_top_window() != s_menu_window)
     save_city();
 }
@@ -675,27 +787,78 @@ static void unload(Window *w) {
     s_layer = NULL;
   }
 }
+// The worker checkpoints and becomes idle before acknowledging. Foreground
+// owns storage until exit; a silent worker is stopped before reading its save.
+static void handoff_poll(void *context) {
+  s_handoff_timer = NULL;
+  if (s_worker_ack || !app_worker_is_running()) {
+    s_handoff = false;
+    if (load_city()) notice("Background city restored");
+    if (s_background && !app_worker_is_running()) background_launch();
+    dirty();
+    return;
+  }
+  if (++s_handoff_polls >= 20) {
+    app_worker_kill(); // A journaled save survives an unresponsive worker.
+  } else {
+    AppWorkerMessage request = {0};
+    app_worker_send_message(TC_WORKER_STOP, &request);
+  }
+  s_handoff_timer = app_timer_register(100, handoff_poll, NULL);
+}
+static void worker_message(uint16_t type, AppWorkerMessage *data) {
+  if (s_handoff && type == TC_WORKER_SAVED) s_worker_ack = true;
+}
 int main(void) {
+  persist_write_bool(TC_FOREGROUND, true);
+  s_background = persist_read_bool(TC_PREF_BACKGROUND);
+  s_handoff = app_worker_is_running();
+  app_worker_message_subscribe(worker_message);
+  s_touch_enabled = !persist_exists(PERSIST_TOUCH_ENABLED) ||
+                    persist_read_bool(PERSIST_TOUCH_ENABLED);
   s_window = window_create();
   s_menu_window = window_create();
   if (!s_window || !s_menu_window)
     return 1;
+#if defined(PBL_TOUCH)
+  window_set_touch_bridge_disabled(s_window, true);
+#endif
   window_set_background_color(s_window, GColorBlack);
   window_set_click_config_provider(s_window, click_config);
-  window_set_window_handlers(
-      s_window,
-      (WindowHandlers){.load = load, .unload = unload, .disappear = disappear});
+  window_set_window_handlers(s_window,
+                             (WindowHandlers){.load = load,
+                                              .unload = unload,
+                                              .appear = appear,
+                                              .disappear = disappear});
   window_set_window_handlers(
       s_menu_window,
       (WindowHandlers){.load = menu_load, .unload = menu_unload});
   window_stack_push(s_window, false);
   s_timer = app_timer_register(6000, tick, NULL);
+  if (s_handoff)
+    s_handoff_timer = app_timer_register(100, handoff_poll, NULL);
+  else if (s_background) {
+    if (persist_read_bool(TC_BACKGROUND_ACTIVE)) load_city();
+    background_launch();
+  }
   APP_LOG(APP_LOG_LEVEL_INFO, "TinyCity ready");
   app_event_loop();
+#if defined(PBL_TOUCH)
+  if (s_touch_subscribed)
+    touch_service_unsubscribe();
+  app_touch_navigation_enable(false);
+#endif
   if (s_timer)
     app_timer_cancel(s_timer);
-  if (s_started)
-    save_city();
+  if (s_handoff_timer) app_timer_cancel(s_handoff_timer);
+  app_worker_message_unsubscribe();
+  bool saved = s_started && save_city();
+  persist_write_bool(TC_BACKGROUND_ACTIVE, saved && !s_paused && s_background);
+  persist_write_int(TC_BACKGROUND_SINCE, time(NULL));
+  persist_write_bool(TC_FOREGROUND, false);
+  // The worker was started while the app was open. Do not queue a new launch
+  // from deinit: the system may be closing us to update or remove the app.
+  if (!(saved && !s_paused && s_background) && !s_handoff) app_worker_kill();
   window_destroy(s_menu_window);
   window_destroy(s_window);
   return 0;

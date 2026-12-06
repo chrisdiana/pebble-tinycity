@@ -18,7 +18,7 @@ The repository includes the original GPLv3 license and upstream attribution. `bu
 
 ## Prepared files
 
-- App: `build/pebble-tinycity.pbw` (version 1.1.1).
+- App: `build/pebble-tinycity.pbw` (local version 1.2.0 with touch controls and optional background simulation; published release is still 1.1.1).
 - Description: `store/description.txt`.
 - Release notes: `store/release-notes.txt`.
 - Small icon: `resources/store/icon_80x80.png`.

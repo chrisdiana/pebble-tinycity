@@ -13,6 +13,9 @@ Select **New city**, then River, Island, Lake, or Random. You start in January 1
 - **Up / Down:** move left/right on the X axis, or up/down on the Y axis. Hold to repeat.
 - **Hold Select:** switch movement axis; the bottom bar shows X or Y.
 - **Select:** place the selected building or tool at the yellow cursor.
+- **Touch:** tap a tile to select it, then tap the selected tile to build. Drag the map to pan in either direction. Tap the footer to open tools; native menus scroll and select by touch.
+- **Settings → Background city:** off by default. When enabled, a real Pebble background worker advances the saved city one game month per real minute while TinyCity is closed. Growth, budgets, milestones, and disasters continue; pausing the city prevents background progression. Foreground play remains one month every six seconds. It uses additional battery, and Pebble permits only one background app at a time (the watch may ask you to replace another). Reopening restores the latest background city automatically. If the worker is stopped by the watch, progression stops until it runs again; there is no offline catch-up.
+- **Settings → Touch:** on by default; toggle it off for button-only play. The choice persists across launches and is separate from your city save. Touch also respects the watch’s system setting and interaction session.
 - **Back:** open the city menu for tools, budget/taxes, pause, advance one month, zoom, save, new city, help, or save and quit.
 - **Back in a submenu:** return to the main city menu; press Back again to return to the city. The menu reopens on the last page and highlighted item (for example, Build / tools). Hold Back to exit; the city is saved on normal app exit.
 
@@ -35,10 +38,22 @@ pebble screenshot --no-open --emulator emery screenshots/emery_city.png
 
 If `pebble` is not on PATH, use `~/.local/bin/pebble`.
 
-- Installable package: `build/pebble-tinycity.pbw`
+- Installable package: `build/pebble-tinycity.pbw` (local version 1.2.0 with touch controls and optional background simulation; store release remains 1.1.1)
 - Game UI: `src/c/main.c`
 - Platform-independent simulation: `src/c/sim.c` and `sim.h`
 - Converted original art and terrain: `src/c/assets.c` and `assets.h`
+
+## Touch checks
+
+The viewport and gesture tests exercise the same hit-testing code used by the app:
+
+```sh
+cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -g \
+  tests/test_touch.c src/c/touch_input.c -o /tmp/tinycity-touch-test
+/tmp/tinycity-touch-test
+```
+
+For real emulator touches, start it with `pebble install --emulator emery --vnc`; include `--vnc` on subsequent emulator commands to keep the same instance. `python3 tools/emulator_touch.py tap 100 170` taps the screen; `python3 tools/emulator_touch.py drag 108 116 76 100` drags it. The helper negotiates QEMU's absolute pointer mode. Button input or a watch wake gesture arms the system's touch interaction session.
 
 ## Verification
 
@@ -56,7 +71,7 @@ The real-button emulator playtest builds a power plant, three zones, and eleven 
 python3 tools/emulator_smoke.py
 ```
 
-The initial construction sequence costs $3,000 for power, $300 for zoning, and $110 for roads. The captured town may have advanced further during manual screenshot checks. Fresh screenshots are in [`screenshots/`](screenshots/). The latest build has also been installed on a physical Pebble Time 2; the automated playtest runs in the emulator.
+The initial construction sequence costs $3,000 for power, $300 for zoning, and $110 for roads. The captured town may have advanced further during manual screenshot checks. Fresh screenshots are in [`screenshots/`](screenshots/). Version 1.1.1 was installed on a physical Pebble Time 2. Version 1.2.0 touch controls and background simulation passed the emulator checks and were installed successfully on a physical Pebble Time 2 for testing.
 
 The power flood-fill workspace is static rather than stack-allocated to fit Pebble’s small stack. The simulation’s largest audited stack frame is 344 bytes.
 
@@ -75,3 +90,25 @@ The watch launcher icon is bundled in `resources/images/launcher_icon.png`, deri
 ## Publishing
 
 See [PUBLISHING.md](PUBLISHING.md) for the prepared store assets, public source repository setup, and the exact Pebble App Store submission command. Version 1.1.1 is published. Future submissions update the existing listing using the same UUID.
+
+## Background and save checks
+
+The worker shares the existing simulation, with a compact power flood-fill to fit
+Pebble’s 10 KB worker limit. Save files migrate from the original format into two
+checksummed banks; the worker checkpoints each minute and hands ownership back
+before foreground input is enabled. Interrupted writes retain the previous save.
+
+```sh
+cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -g \
+  -Itests/stubs tests/test_city_store.c src/c/city_store.c src/c/sim.c \
+  src/c/assets.c -o /tmp/tinycity-store-test
+/tmp/tinycity-store-test
+cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -g \
+  tests/test_power.c src/c/sim.c src/c/assets.c -o /tmp/tinycity-power-test
+/tmp/tinycity-power-test
+```
+
+The store tests inject failure at every save write, test legacy migration under
+a 4 KB storage budget, verify pause/cursor metadata, and check corrupt-bank fallback.
+The power test compares the compact flood-fill with the previous queue algorithm.
+Emery QEMU checks also cover background progression, foreground restoration, paused-city persistence, worker shutdown when disabled, the Off setting surviving relaunch, and an app update while the worker is enabled. The worker footprint is 7,189 bytes of the 10 KB allowance.

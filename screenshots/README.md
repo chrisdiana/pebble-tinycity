@@ -27,3 +27,7 @@ The preview script requires a host C compiler and the Pebble CLI/SDK. Its tempor
 `python3 tools/emulator_smoke.py` refreshes the simpler test town and the title/build/budget/help/loaded-city captures. It replaces the emulator's saved release-app city and overwrites `emery_city.png`; restore the selected showcase image after running it. No physical watch is touched.
 
 Old development captures are retained locally in the ignored `archive/` directory. Other `*_candidate.png` files are local alternatives, excluded from the current listing.
+
+Touch development captures are in `testing/touch/`. They verify the default-on setting, persistent off/on behavior, gesture input, menu scrolling and help layout; they are not part of the published artwork.
+
+Background development captures are in `testing/background/`: default-off settings, enabled settings, and the city restored after background simulation. These are verification images, separate from the published artwork.

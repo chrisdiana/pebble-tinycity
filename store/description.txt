@@ -11,12 +11,16 @@ Features
 - Random fires that can spread through your city
 - Milestones, bonus rewards, and unlockable buildings
 - Save/load functionality
+- Touch controls with optional button-only play
+- Optional background city simulation
 - Police and fire stations, power plants, stadiums, parks, schools, and more
 
 Controls
 
+Touch is enabled by default: tap a tile to select it, tap the selected tile to build, and drag the map to pan. Tap the footer to open the menu. Toggle touch in Settings for button-only play.
+
 Up/Down moves the cursor. Hold Select to switch between horizontal and vertical movement. Press Select to build, or Back for tools, budget, zoom, and saves. Menus remember your last page and selection.
 
-Runs entirely on the watch. No phone connection is needed to play. Save and load one city; no time passes while the app is closed.
+Runs entirely on the watch. No phone connection is needed to play. Save and load one city. Background city is off by default: enable it in Settings to advance one game month per real minute while TinyCity is closed. Paused cities stay paused, and reopening restores your updated city. Background play uses extra battery; Pebble allows one background app at a time. If the worker stops, progression stops too.
 
 A Pebble port of TinyCity by Chris Diana, inspired by MicroCity by jhhoward. Source available under GPL version 3.
